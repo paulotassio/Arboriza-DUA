@@ -1,0 +1,2080 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Monte a Árvore — Clica e Arrasta</title>
+  <style>
+    /* ==========================================================================
+       1. RESET, VARIÁVEIS DE TEMA E ALTO CONTRASTE ACESSÍVEL
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --bg-app: #eef8f0;
+      --bg-topbar: #14532d;
+      --text-topbar: #ffffff;
+      --border-topbar: #22c55e;
+      --bg-card: #ffffff;
+      --border-card: #2e7d32;
+      --text-primary: #14532d;
+      --bg-stage: #ffffff;
+      --border-stage: #86efac;
+      --slot-stroke: #1e293b;
+      --slot-fill: rgba(255, 255, 255, 0.78);
+      --badge-bg: #dcfce7;
+      --badge-text: #14532d;
+      --badge-border: #2e7d32;
+      --libras-bg: #f0fdf4;
+      --libras-border: #bbf7d0;
+      --hand-fill: #fde68a;
+      --hand-stroke: #1e293b;
+      --libras-letter: #14532d;
+      --focus-ring: #f59e0b;
+    }
+
+    body.high-contrast {
+      --bg-app: #000000;
+      --bg-topbar: #000000;
+      --text-topbar: #ffd600;
+      --border-topbar: #ffd600;
+      --bg-card: #000000;
+      --border-card: #ffd600;
+      --text-primary: #ffffff;
+      --bg-stage: #000000;
+      --border-stage: #ffd600;
+      --slot-stroke: #ffd600;
+      --slot-fill: rgba(0, 0, 0, 0.9);
+      --badge-bg: #ffd600;
+      --badge-text: #000000;
+      --badge-border: #ffd600;
+      --libras-bg: #000000;
+      --libras-border: #ffd600;
+      --hand-fill: #ffd600;
+      --hand-stroke: #000000;
+      --libras-letter: #ffd600;
+      --focus-ring: #00ffff;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+    }
+
+    *:focus-visible {
+      outline: 3px solid var(--focus-ring) !important;
+      outline-offset: 2px !important;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* ==========================================================================
+       2. CABEÇALHO COMPACTO (~48px)
+       ========================================================================== */
+    #app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-app);
+    }
+
+    .topbar {
+      flex-shrink: 0;
+      height: 48px;
+      background: var(--bg-topbar);
+      color: var(--text-topbar);
+      border-bottom: 2px solid var(--border-topbar);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      gap: 6px;
+      z-index: 20;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .topbar-title {
+      margin: 0;
+      font-size: clamp(0.84rem, 3vw, 1.08rem);
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #progress-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #facc15;
+      color: #14532d;
+      font-size: 0.78rem;
+      font-weight: 900;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    body.high-contrast #progress-badge {
+      background: #ffd600;
+      color: #000000;
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .hdr-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-width: 36px;
+      height: 36px;
+      padding: 0 7px;
+      border-radius: 9px;
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    .hdr-btn:active {
+      transform: scale(0.94);
+    }
+
+    .hdr-btn[aria-pressed="false"] {
+      opacity: 0.62;
+    }
+
+    .hdr-btn.btn-on {
+      background: #16a34a;
+      border-color: #86efac;
+    }
+
+    #btn-reset {
+      background: #facc15;
+      color: #14532d;
+      border-color: #fef08a;
+    }
+
+    body.high-contrast .hdr-btn {
+      background: #000000;
+      color: #ffd600;
+      border-color: #ffd600;
+    }
+
+    body.high-contrast .hdr-btn.btn-on,
+    body.high-contrast #btn-reset {
+      background: #ffd600;
+      color: #000000;
+    }
+
+    .btn-label {
+      display: none;
+    }
+
+    @media (min-width: 680px) {
+      .btn-label {
+        display: inline;
+      }
+    }
+
+    /* ==========================================================================
+       3. ÁREA PRINCIPAL EM 2 COLUNAS LADO A LADO
+       ========================================================================== */
+    .game-board {
+      display: grid;
+      grid-template-columns: clamp(142px, 38vw, 230px) 1fr;
+      flex: 1;
+      min-height: 0;
+      height: calc(100dvh - 48px);
+      overflow: hidden;
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* ==========================================================================
+       4. COLUNA ESQUERDA: 5 CARTÕES COM ÍCONE, NOME, CONTADOR E DATILOLOGIA LIBRAS
+       ========================================================================== */
+    .pieces-panel {
+      display: grid;
+      grid-template-rows: repeat(5, minmax(0, 1fr));
+      gap: 5px;
+      padding: 6px;
+      height: 100%;
+      min-height: 0;
+      box-sizing: border-box;
+    }
+
+    .piece-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 4px;
+      gap: 2px;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      border-radius: 12px;
+      border: 2px solid var(--border-card);
+      background: var(--bg-card);
+      box-shadow: 0 2px 5px rgba(20, 83, 45, 0.1);
+      cursor: grab;
+      touch-action: none;
+      transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, opacity 0.2s ease;
+    }
+
+    /* Todos os filhos com pointer-events: none para o arraste funcionar sem bloqueio */
+    .piece-card * {
+      pointer-events: none !important;
+    }
+
+    .piece-card:active:not(.is-completed),
+    .piece-card.dragging {
+      cursor: grabbing;
+      transform: scale(1.03);
+    }
+
+    .piece-card.selected {
+      border-color: #f59e0b;
+      background-color: #fef3c7;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.45);
+    }
+
+    body.high-contrast .piece-card.selected {
+      background-color: #1f1f00;
+      border-color: #00ffff;
+      box-shadow: 0 0 0 3px #00ffff;
+    }
+
+    .piece-card.is-completed {
+      opacity: 0.56;
+      border-style: dashed;
+      cursor: default;
+    }
+
+    .piece-icon {
+      width: 26px;
+      height: 26px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @media (min-width: 680px) and (min-height: 620px) {
+      .piece-icon {
+        width: 34px;
+        height: 34px;
+      }
+    }
+
+    .piece-icon svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .piece-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: clamp(12px, 3.2vw, 15px);
+      font-weight: 800;
+      line-height: 1.05;
+      color: var(--text-primary);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .count-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      border: 1px solid var(--badge-border);
+      font-size: 0.84em;
+      font-weight: 900;
+      line-height: 1.2;
+    }
+
+    .count-badge.done {
+      background: #16a34a;
+      color: #ffffff;
+      border-color: #15803d;
+    }
+
+    body.high-contrast .count-badge.done {
+      background: #ffd600;
+      color: #000000;
+    }
+
+    @keyframes badgePop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.3); background: #facc15; color: #14532d; }
+      100% { transform: scale(1); }
+    }
+
+    .badge-pop {
+      animation: badgePop 0.32s ease-out;
+    }
+
+    /* ==========================================================================
+       5. DATILOLOGIA EM LIBRAS ABAIXO DO NOME (.libras-strip)
+       ========================================================================== */
+    .libras-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      flex-wrap: nowrap;
+      width: 100%;
+      max-width: 100%;
+      padding: 2px 3px;
+      border-radius: 7px;
+      background: var(--libras-bg);
+      border: 1px solid var(--libras-border);
+      flex-shrink: 1;
+      min-height: 0;
+    }
+
+    .libras-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+      flex: 0 1 auto;
+    }
+
+    .libras-item svg {
+      width: 17px;
+      height: 21px;
+      display: block;
+      overflow: visible;
+    }
+
+    @media (min-width: 680px) {
+      .libras-item svg {
+        width: 21px;
+        height: 25px;
+      }
+    }
+
+    .hand-base {
+      fill: var(--hand-fill);
+      stroke: var(--hand-stroke);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .hand-line {
+      fill: none;
+      stroke: var(--hand-stroke);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .libras-char {
+      font-size: 8px;
+      font-weight: 800;
+      line-height: 1;
+      margin-top: 1px;
+      color: var(--libras-letter);
+      text-transform: uppercase;
+    }
+
+    /* ==========================================================================
+       6. COLUNA DIREITA: ÁRVORE INTERATIVA E 11 ESPAÇOS ALVO
+       ========================================================================== */
+    .tree-stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      margin: 6px 6px 6px 0;
+      padding: 4px 6px 6px 6px;
+      background: var(--bg-stage);
+      border: 2px solid var(--border-stage);
+      border-radius: 14px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .tree-svg-wrap {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #tree-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    body.high-contrast #sky-bg {
+      fill: #080808;
+      stroke: #ffd600;
+    }
+
+    body.high-contrast #canopy-bg {
+      fill: #0d1f12;
+      stroke: #ffd600;
+    }
+
+    body.high-contrast #soil-bg {
+      fill: #1a1400;
+    }
+
+    .tree-slot {
+      cursor: pointer;
+    }
+
+    .tree-slot .slot-shadow {
+      fill: var(--slot-fill);
+      stroke: var(--slot-stroke);
+      stroke-width: 3;
+      stroke-dasharray: 6 5;
+      transition: fill 0.18s ease, stroke 0.18s ease, stroke-width 0.18s ease, opacity 0.25s ease;
+    }
+
+    .tree-slot .slot-tag {
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    body.high-contrast .tree-slot .slot-tag {
+      fill: #ffd600;
+    }
+
+    @keyframes pulseSlot {
+      0%, 100% { stroke-width: 4; }
+      50% { stroke-width: 6.5; }
+    }
+
+    .tree-slot.compatible-glow:not(.is-filled) .slot-shadow,
+    .tree-slot.hover-target:not(.is-filled) .slot-shadow,
+    .tree-slot:hover:not(.is-filled) .slot-shadow,
+    .tree-slot:focus-visible:not(.is-filled) .slot-shadow {
+      fill: rgba(250, 204, 21, 0.78);
+      stroke: #d97706;
+      animation: pulseSlot 1s infinite ease-in-out;
+    }
+
+    body.high-contrast .tree-slot.compatible-glow:not(.is-filled) .slot-shadow,
+    body.high-contrast .tree-slot.hover-target:not(.is-filled) .slot-shadow,
+    body.high-contrast .tree-slot:hover:not(.is-filled) .slot-shadow {
+      fill: rgba(0, 255, 255, 0.35);
+      stroke: #00ffff;
+    }
+
+    .tree-slot .slot-filled {
+      opacity: 0;
+      transform: scale(0.3);
+      pointer-events: none;
+      transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .tree-slot.is-filled {
+      cursor: default;
+    }
+
+    .tree-slot.is-filled .slot-shadow,
+    .tree-slot.is-filled .slot-tag {
+      opacity: 0;
+    }
+
+    .tree-slot.is-filled .slot-filled {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    @keyframes wrongShake {
+      0%, 100% { filter: none; }
+      25% { filter: drop-shadow(-5px 0 4px rgba(239, 68, 68, 0.95)); }
+      50% { filter: drop-shadow(5px 0 4px rgba(239, 68, 68, 0.95)); }
+      75% { filter: drop-shadow(-4px 0 4px rgba(239, 68, 68, 0.95)); }
+    }
+
+    .slot-wrong {
+      animation: wrongShake 0.36s ease-in-out;
+    }
+
+    #voice-caption {
+      width: 100%;
+      margin-top: 4px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: #f0fdf4;
+      border: 1.5px solid #bbf7d0;
+      color: #14532d;
+      font-size: clamp(0.7rem, 2.2vw, 0.84rem);
+      font-weight: 700;
+      line-height: 1.25;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex-shrink: 0;
+      pointer-events: none !important;
+    }
+
+    body.high-contrast #voice-caption {
+      background: #000000;
+      border-color: #ffd600;
+      color: #ffd600;
+    }
+
+    /* ==========================================================================
+       7. FANTASMA DE ARRASTE, CONFETES E MODAL DE VITÓRIA
+       ========================================================================== */
+    #drag-ghost {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 58px;
+      height: 58px;
+      pointer-events: none !important;
+      z-index: 999;
+      transform: translate(-50%, -50%) scale(1.16);
+      filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.32));
+      display: none;
+    }
+
+    #drag-ghost svg {
+      width: 100%;
+      height: 100%;
+      pointer-events: none !important;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none !important;
+      z-index: 900;
+    }
+
+    .victory-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1200;
+    }
+
+    .victory-modal.open {
+      display: flex;
+    }
+
+    .victory-card {
+      width: 100%;
+      max-width: 350px;
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 4px solid #facc15;
+      border-radius: 20px;
+      padding: 22px 18px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .victory-card h2 {
+      margin: 6px 0 8px 0;
+      font-size: 1.4rem;
+      font-weight: 900;
+      color: #15803d;
+    }
+
+    body.high-contrast .victory-card h2 {
+      color: #ffd600;
+    }
+
+    .victory-card p {
+      margin: 0 0 16px 0;
+      font-size: 0.94rem;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .victory-btn {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 2px solid #86efac;
+      background: #16a34a;
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    body.high-contrast .victory-btn {
+      background: #ffd600;
+      color: #000000;
+      border-color: #ffd600;
+    }
+  </style>
+</head>
+<body>
+  <audio id="tts-player" preload="none" referrerpolicy="no-referrer"></audio>
+  <div id="sr-announcer" aria-live="assertive" class="sr-only"></div>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+  <div id="drag-ghost" aria-hidden="true"></div>
+
+  <div id="app">
+    <!-- ======================================================================
+         CABEÇALHO COMPACTO
+         ====================================================================== -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 class="topbar-title">🌳 Monte a Árvore</h1>
+        <span id="progress-badge" aria-live="polite">0 / 11</span>
+      </div>
+
+      <div class="topbar-controls">
+        <button id="btn-voice" type="button" class="hdr-btn btn-on" aria-pressed="true" aria-label="Alternar narração por voz">
+          <span aria-hidden="true">🗣️</span>
+          <span class="btn-label">Voz</span>
+        </button>
+
+        <button id="btn-sound" type="button" class="hdr-btn btn-on" aria-pressed="true" aria-label="Alternar efeitos sonoros">
+          <span aria-hidden="true">🔔</span>
+          <span class="btn-label">Sons</span>
+        </button>
+
+        <button id="btn-contrast" type="button" class="hdr-btn" aria-pressed="false" aria-label="Alternar modo de alto contraste">
+          <span aria-hidden="true">🌗</span>
+          <span class="btn-label">Contraste</span>
+        </button>
+
+        <button id="btn-reset" type="button" class="hdr-btn" aria-label="Reiniciar jogo">
+          <span aria-hidden="true">🔄</span>
+          <span class="btn-label">Reiniciar</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ======================================================================
+         ÁREA PRINCIPAL EM 2 COLUNAS LADO A LADO
+         ====================================================================== -->
+    <main class="game-board">
+      <!-- COLUNA ESQUERDA: 5 CARTÕES COM DATILOLOGIA EM LIBRAS -->
+      <aside class="pieces-panel" aria-label="Peças disponíveis com datilologia em Libras">
+        <!-- 1. FLOR -->
+        <div class="piece-card" role="button" tabindex="0" data-type="flor" aria-label="Flor — Datilologia em Libras: F, L, O, R — 3 restantes">
+          <div class="piece-icon" aria-hidden="true">
+            <svg viewBox="-50 -50 100 100">
+              <circle cx="0" cy="-24" r="16" fill="#f472b6" stroke="#be185d" stroke-width="3.5" />
+              <circle cx="23" cy="-7" r="16" fill="#f472b6" stroke="#be185d" stroke-width="3.5" />
+              <circle cx="14" cy="20" r="16" fill="#f472b6" stroke="#be185d" stroke-width="3.5" />
+              <circle cx="-14" cy="20" r="16" fill="#f472b6" stroke="#be185d" stroke-width="3.5" />
+              <circle cx="-23" cy="-7" r="16" fill="#f472b6" stroke="#be185d" stroke-width="3.5" />
+              <circle cx="0" cy="0" r="14" fill="#facc15" stroke="#ca8a04" stroke-width="3.5" />
+            </svg>
+          </div>
+          <div class="piece-title-row">
+            <span>Flor</span>
+            <span class="count-badge" id="badge-flor">×3</span>
+          </div>
+          <div class="libras-strip" data-word="FLOR" aria-hidden="true"></div>
+        </div>
+
+        <!-- 2. FOLHA -->
+        <div class="piece-card" role="button" tabindex="0" data-type="folha" aria-label="Folha — Datilologia em Libras: F, O, L, H, A — 3 restantes">
+          <div class="piece-icon" aria-hidden="true">
+            <svg viewBox="-50 -50 100 100">
+              <path d="M0 -38 C32 -24, 36 14, 0 36 C-36 14, -32 -24, 0 -38 Z" fill="#22c55e" stroke="#15803d" stroke-width="4" />
+              <path d="M0 -34 L0 42" stroke="#14532d" stroke-width="4" stroke-linecap="round" />
+              <path d="M0 -10 L18 -20 M0 6 L18 -4 M0 -10 L-18 -20 M0 6 L-18 -4" stroke="#15803d" stroke-width="3" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="piece-title-row">
+            <span>Folha</span>
+            <span class="count-badge" id="badge-folha">×3</span>
+          </div>
+          <div class="libras-strip" data-word="FOLHA" aria-hidden="true"></div>
+        </div>
+
+        <!-- 3. MAÇÃ -->
+        <div class="piece-card" role="button" tabindex="0" data-type="maca" aria-label="Maçã — Datilologia em Libras: M, A, Ç, Ã — 3 restantes">
+          <div class="piece-icon" aria-hidden="true">
+            <svg viewBox="-50 -50 100 100">
+              <path d="M0 -22 C-17 -32, -38 -20, -35 8 C-32 34, -12 44, 0 38 C12 44, 32 34, 35 8 C38 -20, 17 -32, 0 -22 Z" fill="#ef4444" stroke="#991b1b" stroke-width="4" />
+              <path d="M0 -22 Q2 -36 10 -40" stroke="#78350f" stroke-width="4.5" stroke-linecap="round" fill="none" />
+              <path d="M2 -32 C14 -40, 24 -34, 18 -26 C12 -22, 4 -26, 2 -32 Z" fill="#22c55e" stroke="#15803d" stroke-width="2.5" />
+            </svg>
+          </div>
+          <div class="piece-title-row">
+            <span>Maçã</span>
+            <span class="count-badge" id="badge-maca">×3</span>
+          </div>
+          <div class="libras-strip" data-word="MAÇÃ" aria-hidden="true"></div>
+        </div>
+
+        <!-- 4. CAULE -->
+        <div class="piece-card" role="button" tabindex="0" data-type="caule" aria-label="Caule — Datilologia em Libras: C, A, U, L, E — 1 restante">
+          <div class="piece-icon" aria-hidden="true">
+            <svg viewBox="-50 -65 100 130">
+              <path d="M -22 -55 C -20 -10, -25 25, -38 55 L 38 55 C 25 25, 20 -10, 22 -55 Z" fill="#92400e" stroke="#451a03" stroke-width="4" stroke-linejoin="round" />
+              <path d="M -8 -42 Q -6 0 -16 45 M 8 -42 Q 6 0 16 45" stroke="#451a03" stroke-width="3" fill="none" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="piece-title-row">
+            <span>Caule</span>
+          </div>
+          <div class="libras-strip" data-word="CAULE" aria-hidden="true"></div>
+        </div>
+
+        <!-- 5. RAIZ -->
+        <div class="piece-card" role="button" tabindex="0" data-type="raiz" aria-label="Raiz — Datilologia em Libras: R, A, I, Z — 1 restante">
+          <div class="piece-icon" aria-hidden="true">
+            <svg viewBox="-75 -35 150 75">
+              <path d="M -38 -25 L 38 -25 L 48 -4 L 70 10 L 58 20 L 38 6 L 46 32 L 32 35 L 18 8 L 8 36 L -6 34 L 2 6 L -18 34 L -32 28 L -16 4 L -48 20 L -60 10 L -36 -6 Z" fill="#b45309" stroke="#451a03" stroke-width="4" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div class="piece-title-row">
+            <span>Raiz</span>
+          </div>
+          <div class="libras-strip" data-word="RAIZ" aria-hidden="true"></div>
+        </div>
+      </aside>
+
+      <!-- COLUNA DIREITA: ÁRVORE INTERATIVA SVG -->
+      <section class="tree-stage" aria-label="Árvore com onze espaços vazios para encaixar as peças">
+        <div class="tree-svg-wrap">
+          <svg id="tree-svg" viewBox="0 0 460 580" preserveAspectRatio="xMidYMid meet" style="width: 100%; height: 100%;">
+            <!-- Fundo Céu -->
+            <rect id="sky-bg" x="6" y="6" width="448" height="568" rx="22" fill="#f0f9ff" stroke="#bae6fd" stroke-width="3" />
+            <g fill="#ffffff" opacity="0.9">
+              <circle cx="58" cy="46" r="15" />
+              <circle cx="78" cy="40" r="21" />
+              <circle cx="99" cy="48" r="14" />
+              <circle cx="362" cy="50" r="14" />
+              <circle cx="383" cy="44" r="21" />
+              <circle cx="404" cy="52" r="14" />
+            </g>
+
+            <!-- Solo e Gramado na base -->
+            <path id="soil-bg" d="M 8 465 Q 230 453 452 465 L 452 558 Q 452 572 438 572 L 22 572 Q 8 572 8 558 Z" fill="#854d0e" />
+            <path d="M 8 465 Q 230 453 452 465 L 452 478 Q 230 466 8 478 Z" fill="#65a30d" />
+
+            <!-- Guia suave do Tronco -->
+            <path d="M 192 280 C 194 345, 186 405, 166 465 L 294 465 C 274 405, 266 345, 268 280 Z" fill="#e7e5e4" stroke="#a8a29e" stroke-width="2.5" stroke-dasharray="6 5" />
+
+            <!-- Guia suave da Raiz -->
+            <path d="M 172 465 L 288 465 L 306 492 L 336 510 L 318 522 L 288 506 L 302 536 L 282 540 L 260 508 L 245 542 L 225 540 L 234 508 L 206 538 L 186 530 L 208 504 L 166 522 L 148 510 L 178 490 Z" fill="#a16207" opacity="0.35" />
+
+            <!-- Copa Verde Frondosa da Árvore -->
+            <path
+              id="canopy-bg"
+              d="M 112 296
+                 C 56 296, 48 220, 92 178
+                 C 58 124, 102 58, 164 68
+                 C 184 20, 276 20, 296 68
+                 C 358 58, 402 124, 368 178
+                 C 412 220, 404 296, 348 296
+                 C 295 314, 165 314, 112 296 Z"
+              fill="#dcfce7"
+              stroke="#4ade80"
+              stroke-width="5"
+              stroke-linejoin="round"
+            />
+
+            <!-- ================================================================
+                 3 ESPAÇOS PARA FLOR: (145, 118), (315, 118), (230, 185)
+                 ================================================================ -->
+            <g class="tree-slot" data-type="flor" data-area="na copa esquerda" transform="translate(145, 118)" tabindex="0" role="button" aria-label="Espaço vazio para Flor na copa esquerda">
+              <circle r="33" fill="transparent" />
+              <g class="slot-shadow">
+                <circle cx="0" cy="-13" r="9" />
+                <circle cx="12.5" cy="-4" r="9" />
+                <circle cx="7.8" cy="11" r="9" />
+                <circle cx="-7.8" cy="11" r="9" />
+                <circle cx="-12.5" cy="-4" r="9" />
+                <circle cx="0" cy="0" r="7.5" />
+              </g>
+              <text x="0" y="30" text-anchor="middle" font-size="11" font-weight="800" fill="#14532d" class="slot-tag">Flor</text>
+              <g class="slot-filled">
+                <g transform="scale(0.62)">
+                  <circle cx="0" cy="-24" r="16" fill="#f472b6" stroke="#be185d" stroke-width="3.5" />
+                  <circle cx="23" cy="-7" r="16" fill="#f472b6" stroke="#be185d" stroke-width="3.5" />
+                  <circle cx="14" cy="20" r="16" fill="#f472b6" stroke="#be185d" stroke-width="3.5" />
+                  <circle cx="-14" cy="20" r="16" fill="#f472b6" stroke="#be185d" stroke-width="3.5" />
+                  <circle cx="-23" cy="-7" r="16" fill="#f472b6" stroke="#be185d" stroke-width="3.5" />
+                  <circle cx="0" cy="0" r="14" fill="#facc15" stroke="#ca8a04" stroke-width="3.5" />
+                </g>
+              </g>
+            </g>
+
+            <g class="tree-slot" data-type="flor" data-area="na copa direita" transform="translate(315, 118)" tabindex="0" role="button" aria-label="Espaço vazio para Flor na copa direita">
+              <circle r="33" fill="transparent" />
+              <g class="slot-shadow">
+                <circle cx="0" cy="-13" r="9" />
+                <circle cx="12.5" cy="-4" r="9" />
+                <circle cx="7.8" cy="11" r="9" />
+                <circle cx="-7.8" cy="11" r="9" />
+                <circle cx="-12.5" cy="-4" r="9" />
+                <circle cx="0" cy="0" r="7.5" />
+              </g>
+              <text x="0" y="30" text-anchor="middle" font-size="11" font-weight="800" fill="#14532d" class="slot-tag">Flor</text>
+              <g class="slot-filled">
+                <g transform="scale(0.62)">
+                  <circle cx="0" cy="-24" r="16" fill="#f472b6" stroke="#be185d" stroke-width="3.5" />
+                  <circle cx="23" cy="-7" r="16" fill="#f472b6" stroke="#be185d" stroke-width="3.5" />
+                  <circle cx="14" cy="20" r="16" fill="#f472b6" stroke="#be185d" stroke-width="3.5" />
+                  <circle cx="-14" cy="20" r="16" fill="#f472b6" stroke="#be185d" stroke-width="3.5" />
+                  <circle cx="-23" cy="-7" r="16" fill="#f472b6" stroke="#be185d" stroke-width="3.5" />
+                  <circle cx="0" cy="0" r="14" fill="#facc15" stroke="#ca8a04" stroke-width="3.5" />
+                </g>
+              </g>
+            </g>
+
+            <g class="tree-slot" data-type="flor" data-area="no centro da copa" transform="translate(230, 185)" tabindex="0" role="button" aria-label="Espaço vazio para Flor no centro da copa">
+              <circle r="33" fill="transparent" />
+              <g class="slot-shadow">
+                <circle cx="0" cy="-13" r="9" />
+                <circle cx="12.5" cy="-4" r="9" />
+                <circle cx="7.8" cy="11" r="9" />
+                <circle cx="-7.8" cy="11" r="9" />
+                <circle cx="-12.5" cy="-4" r="9" />
+                <circle cx="0" cy="0" r="7.5" />
+              </g>
+              <text x="0" y="30" text-anchor="middle" font-size="11" font-weight="800" fill="#14532d" class="slot-tag">Flor</text>
+              <g class="slot-filled">
+                <g transform="scale(0.62)">
+                  <circle cx="0" cy="-24" r="16" fill="#f472b6" stroke="#be185d" stroke-width="3.5" />
+                  <circle cx="23" cy="-7" r="16" fill="#f472b6" stroke="#be185d" stroke-width="3.5" />
+                  <circle cx="14" cy="20" r="16" fill="#f472b6" stroke="#be185d" stroke-width="3.5" />
+                  <circle cx="-14" cy="20" r="16" fill="#f472b6" stroke="#be185d" stroke-width="3.5" />
+                  <circle cx="-23" cy="-7" r="16" fill="#f472b6" stroke="#be185d" stroke-width="3.5" />
+                  <circle cx="0" cy="0" r="14" fill="#facc15" stroke="#ca8a04" stroke-width="3.5" />
+                </g>
+              </g>
+            </g>
+
+            <!-- ================================================================
+                 3 ESPAÇOS PARA FOLHA: (230, 82), (122, 198), (338, 198)
+                 ================================================================ -->
+            <g class="tree-slot" data-type="folha" data-area="no topo da copa" transform="translate(230, 82)" tabindex="0" role="button" aria-label="Espaço vazio para Folha no topo da copa">
+              <circle r="33" fill="transparent" />
+              <path class="slot-shadow" d="M 0 -22 C 19 -14, 21 8, 0 21 C -21 8, -19 -14, 0 -22 Z" />
+              <text x="0" y="32" text-anchor="middle" font-size="11" font-weight="800" fill="#14532d" class="slot-tag">Folha</text>
+              <g class="slot-filled">
+                <g transform="scale(0.62)">
+                  <path d="M0 -38 C32 -24, 36 14, 0 36 C-36 14, -32 -24, 0 -38 Z" fill="#22c55e" stroke="#15803d" stroke-width="4" />
+                  <path d="M0 -34 L0 42" stroke="#14532d" stroke-width="4" stroke-linecap="round" />
+                  <path d="M0 -10 L18 -20 M0 6 L18 -4 M0 -10 L-18 -20 M0 6 L-18 -4" stroke="#15803d" stroke-width="3" stroke-linecap="round" />
+                </g>
+              </g>
+            </g>
+
+            <g class="tree-slot" data-type="folha" data-area="na lateral esquerda da copa" transform="translate(122, 198)" tabindex="0" role="button" aria-label="Espaço vazio para Folha na lateral esquerda da copa">
+              <circle r="33" fill="transparent" />
+              <path class="slot-shadow" d="M 0 -22 C 19 -14, 21 8, 0 21 C -21 8, -19 -14, 0 -22 Z" />
+              <text x="0" y="32" text-anchor="middle" font-size="11" font-weight="800" fill="#14532d" class="slot-tag">Folha</text>
+              <g class="slot-filled">
+                <g transform="scale(0.62)">
+                  <path d="M0 -38 C32 -24, 36 14, 0 36 C-36 14, -32 -24, 0 -38 Z" fill="#22c55e" stroke="#15803d" stroke-width="4" />
+                  <path d="M0 -34 L0 42" stroke="#14532d" stroke-width="4" stroke-linecap="round" />
+                  <path d="M0 -10 L18 -20 M0 6 L18 -4 M0 -10 L-18 -20 M0 6 L-18 -4" stroke="#15803d" stroke-width="3" stroke-linecap="round" />
+                </g>
+              </g>
+            </g>
+
+            <g class="tree-slot" data-type="folha" data-area="na lateral direita da copa" transform="translate(338, 198)" tabindex="0" role="button" aria-label="Espaço vazio para Folha na lateral direita da copa">
+              <circle r="33" fill="transparent" />
+              <path class="slot-shadow" d="M 0 -22 C 19 -14, 21 8, 0 21 C -21 8, -19 -14, 0 -22 Z" />
+              <text x="0" y="32" text-anchor="middle" font-size="11" font-weight="800" fill="#14532d" class="slot-tag">Folha</text>
+              <g class="slot-filled">
+                <g transform="scale(0.62)">
+                  <path d="M0 -38 C32 -24, 36 14, 0 36 C-36 14, -32 -24, 0 -38 Z" fill="#22c55e" stroke="#15803d" stroke-width="4" />
+                  <path d="M0 -34 L0 42" stroke="#14532d" stroke-width="4" stroke-linecap="round" />
+                  <path d="M0 -10 L18 -20 M0 6 L18 -4 M0 -10 L-18 -20 M0 6 L-18 -4" stroke="#15803d" stroke-width="3" stroke-linecap="round" />
+                </g>
+              </g>
+            </g>
+
+            <!-- ================================================================
+                 3 ESPAÇOS PARA MAÇÃ: (175, 156), (285, 156), (230, 245)
+                 ================================================================ -->
+            <g class="tree-slot" data-type="maca" data-area="na copa esquerda" transform="translate(175, 156)" tabindex="0" role="button" aria-label="Espaço vazio para Maçã na copa esquerda">
+              <circle r="33" fill="transparent" />
+              <path class="slot-shadow" d="M 0 -14 C -10 -20, -24 -12, -22 5 C -20 21, -7 27, 0 23 C 7 27, 20 21, 22 5 C 24 -12, 10 -20, 0 -14 Z" />
+              <text x="0" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#14532d" class="slot-tag">Maçã</text>
+              <g class="slot-filled">
+                <g transform="scale(0.62)">
+                  <path d="M0 -22 C-17 -32, -38 -20, -35 8 C-32 34, -12 44, 0 38 C12 44, 32 34, 35 8 C38 -20, 17 -32, 0 -22 Z" fill="#ef4444" stroke="#991b1b" stroke-width="4" />
+                  <path d="M0 -22 Q2 -36 10 -40" stroke="#78350f" stroke-width="4.5" stroke-linecap="round" fill="none" />
+                  <path d="M2 -32 C14 -40, 24 -34, 18 -26 C12 -22, 4 -26, 2 -32 Z" fill="#22c55e" stroke="#15803d" stroke-width="2.5" />
+                </g>
+              </g>
+            </g>
+
+            <g class="tree-slot" data-type="maca" data-area="na copa direita" transform="translate(285, 156)" tabindex="0" role="button" aria-label="Espaço vazio para Maçã na copa direita">
+              <circle r="33" fill="transparent" />
+              <path class="slot-shadow" d="M 0 -14 C -10 -20, -24 -12, -22 5 C -20 21, -7 27, 0 23 C 7 27, 20 21, 22 5 C 24 -12, 10 -20, 0 -14 Z" />
+              <text x="0" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#14532d" class="slot-tag">Maçã</text>
+              <g class="slot-filled">
+                <g transform="scale(0.62)">
+                  <path d="M0 -22 C-17 -32, -38 -20, -35 8 C-32 34, -12 44, 0 38 C12 44, 32 34, 35 8 C38 -20, 17 -32, 0 -22 Z" fill="#ef4444" stroke="#991b1b" stroke-width="4" />
+                  <path d="M0 -22 Q2 -36 10 -40" stroke="#78350f" stroke-width="4.5" stroke-linecap="round" fill="none" />
+                  <path d="M2 -32 C14 -40, 24 -34, 18 -26 C12 -22, 4 -26, 2 -32 Z" fill="#22c55e" stroke="#15803d" stroke-width="2.5" />
+                </g>
+              </g>
+            </g>
+
+            <g class="tree-slot" data-type="maca" data-area="na parte inferior da copa" transform="translate(230, 245)" tabindex="0" role="button" aria-label="Espaço vazio para Maçã na parte inferior da copa">
+              <circle r="33" fill="transparent" />
+              <path class="slot-shadow" d="M 0 -14 C -10 -20, -24 -12, -22 5 C -20 21, -7 27, 0 23 C 7 27, 20 21, 22 5 C 24 -12, 10 -20, 0 -14 Z" />
+              <text x="0" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#14532d" class="slot-tag">Maçã</text>
+              <g class="slot-filled">
+                <g transform="scale(0.62)">
+                  <path d="M0 -22 C-17 -32, -38 -20, -35 8 C-32 34, -12 44, 0 38 C12 44, 32 34, 35 8 C38 -20, 17 -32, 0 -22 Z" fill="#ef4444" stroke="#991b1b" stroke-width="4" />
+                  <path d="M0 -22 Q2 -36 10 -40" stroke="#78350f" stroke-width="4.5" stroke-linecap="round" fill="none" />
+                  <path d="M2 -32 C14 -40, 24 -34, 18 -26 C12 -22, 4 -26, 2 -32 Z" fill="#22c55e" stroke="#15803d" stroke-width="2.5" />
+                </g>
+              </g>
+            </g>
+
+            <!-- ================================================================
+                 1 ESPAÇO PARA CAULE: (230, 368)
+                 ================================================================ -->
+            <g class="tree-slot" data-type="caule" data-area="no centro da árvore" transform="translate(230, 368)" tabindex="0" role="button" aria-label="Espaço vazio para Caule no centro da árvore">
+              <rect x="-66" y="-85" width="132" height="182" rx="18" fill="transparent" />
+              <path class="slot-shadow" d="M -36 -82 C -34 -18, -40 48, -62 98 L 62 98 C 40 48, 34 -18, 36 -82 Z" />
+              <text x="0" y="12" text-anchor="middle" font-size="15.5" font-weight="800" fill="#1e293b" class="slot-tag">Caule</text>
+              <g class="slot-filled">
+                <path d="M -36 -82 C -34 -18, -40 48, -62 98 L 62 98 C 40 48, 34 -18, 36 -82 Z" fill="#92400e" stroke="#451a03" stroke-width="4.5" stroke-linejoin="round" />
+                <path d="M -16 -68 Q -12 8 -28 84" stroke="#451a03" stroke-width="3.2" fill="none" stroke-linecap="round" />
+                <path d="M 2 -72 Q 0 12 4 88" stroke="#78350f" stroke-width="3.8" fill="none" stroke-linecap="round" />
+                <path d="M 18 -66 Q 14 8 30 84" stroke="#451a03" stroke-width="3.2" fill="none" stroke-linecap="round" />
+                <ellipse cx="12" cy="-6" rx="5" ry="11" fill="#451a03" />
+              </g>
+            </g>
+
+            <!-- ================================================================
+                 1 ESPAÇO PARA RAIZ: (230, 495)
+                 ================================================================ -->
+            <g class="tree-slot" data-type="raiz" data-area="na base da árvore" transform="translate(230, 495)" tabindex="0" role="button" aria-label="Espaço vazio para Raiz na base da árvore">
+              <rect x="-102" y="-34" width="204" height="88" rx="18" fill="transparent" />
+              <path class="slot-shadow" d="M -58 -28 L 58 -28 L 76 0 L 106 18 L 88 30 L 58 14 L 72 44 L 52 48 L 30 16 L 15 50 L -5 48 L 4 16 L -24 46 L -44 38 L -22 12 L -64 30 L -82 18 L -52 -2 Z" />
+              <text x="0" y="10" text-anchor="middle" font-size="15.5" font-weight="800" fill="#fef08a" class="slot-tag">Raiz</text>
+              <g class="slot-filled">
+                <path d="M -58 -28 L 58 -28 L 76 0 L 106 18 L 88 30 L 58 14 L 72 44 L 52 48 L 30 16 L 15 50 L -5 48 L 4 16 L -24 46 L -44 38 L -22 12 L -64 30 L -82 18 L -52 -2 Z" fill="#b45309" stroke="#451a03" stroke-width="4" stroke-linejoin="round" />
+                <path d="M -26 -16 L -46 20 M 0 -16 L 4 36 M 28 -16 L 52 28" stroke="#78350f" stroke-width="3.2" stroke-linecap="round" />
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <div id="voice-caption" style="pointer-events: none;">
+          Toque ou arraste uma peça para ouvir a descrição e montar a árvore.
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ========================================================================
+       MODAL DE VITÓRIA (11 / 11)
+       ======================================================================== -->
+  <div id="victory-modal" class="victory-modal" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+    <div class="victory-card">
+      <div style="font-size: 2.8rem; line-height: 1;" aria-hidden="true">🎉🌳🎊</div>
+      <h2 id="victory-title">Árvore Completa!</h2>
+      <p>Parabéns! Você montou toda a árvore com 3 flores, 3 folhas, 3 maçãs, o caule e a raiz!</p>
+      <button id="btn-victory-reset" type="button" class="victory-btn">🔄 Jogar Novamente</button>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      'use strict';
+
+      /* ----------------------------------------------------------------------
+         1. DICIONÁRIO VETORIAL DA DATILOLOGIA EM LIBRAS (ALFABETO MANUAL)
+         ---------------------------------------------------------------------- */
+      const LIBRAS_SIGNS = {
+        A: `<svg viewBox="0 0 36 44" aria-hidden="true">
+              <rect class="hand-base" x="9" y="19" width="20" height="17" rx="7" />
+              <rect class="hand-base" x="11" y="15" width="4.4" height="9" rx="2.2" />
+              <rect class="hand-base" x="15.4" y="14.5" width="4.4" height="9.5" rx="2.2" />
+              <rect class="hand-base" x="19.8" y="15" width="4.4" height="9" rx="2.2" />
+              <rect class="hand-base" x="24.2" y="16" width="4.2" height="8" rx="2.1" />
+              <rect class="hand-base" x="5.5" y="14" width="4.8" height="14" rx="2.4" />
+              <path class="hand-line" d="M12 36 v5 M26 36 v5" />
+            </svg>`,
+
+        'Ã': `<svg viewBox="0 0 36 44" aria-hidden="true">
+              <path class="hand-line" d="M10 7.5 Q14 3.5 18 7.5 T26 7.5" />
+              <rect class="hand-base" x="9" y="21" width="20" height="16" rx="7" />
+              <rect class="hand-base" x="11" y="17" width="4.4" height="8.5" rx="2.2" />
+              <rect class="hand-base" x="15.4" y="16.5" width="4.4" height="9" rx="2.2" />
+              <rect class="hand-base" x="19.8" y="17" width="4.4" height="8.5" rx="2.2" />
+              <rect class="hand-base" x="24.2" y="18" width="4.2" height="7.5" rx="2.1" />
+              <rect class="hand-base" x="5.5" y="16" width="4.8" height="13.5" rx="2.4" />
+              <path class="hand-line" d="M12 37 v4 M26 37 v4" />
+            </svg>`,
+
+        C: `<svg viewBox="0 0 36 44" aria-hidden="true">
+              <path class="hand-base" d="M27 11 C18 6, 8 12, 8 22 C8 32, 18 38, 27 33 C29 32, 28 28, 25 29 C19 31, 14 27, 14 22 C14 17, 19 13, 25 15 C28 16, 29 12, 27 11 Z" />
+              <path class="hand-line" d="M11 32 v8 M19 35 v5" />
+            </svg>`,
+
+        'Ç': `<svg viewBox="0 0 36 44" aria-hidden="true">
+              <path class="hand-base" d="M27 9 C18 4, 8 10, 8 19 C8 28, 18 34, 27 29 C29 28, 28 24, 25 25 C19 27, 14 23, 14 19 C14 15, 19 11, 25 13 C28 14, 29 10, 27 9 Z" />
+              <path class="hand-line" d="M11 35 Q15 38 19 35 T27 35 M12 40 Q16 42 20 40" />
+            </svg>`,
+
+        E: `<svg viewBox="0 0 36 44" aria-hidden="true">
+              <rect class="hand-base" x="8" y="18" width="20" height="19" rx="7" />
+              <path class="hand-base" d="M9.5 18 C9.5 11, 14 11, 14 18 v3.5 h-4.5 Z" />
+              <path class="hand-base" d="M14 17.5 C14 10.5, 18.5 10.5, 18.5 17.5 v4 h-4.5 Z" />
+              <path class="hand-base" d="M18.5 17.5 C18.5 10.5, 23 10.5, 23 17.5 v4 h-4.5 Z" />
+              <path class="hand-base" d="M23 18.5 C23 12, 27 12, 27 18.5 v3 h-4 Z" />
+              <rect class="hand-base" x="9.5" y="25.5" width="16" height="4.8" rx="2.4" />
+              <path class="hand-line" d="M12 37 v4 M24 37 v4" />
+            </svg>`,
+
+        F: `<svg viewBox="0 0 36 44" aria-hidden="true">
+              <rect class="hand-base" x="15.5" y="5" width="4" height="16" rx="2" />
+              <rect class="hand-base" x="20" y="6" width="4" height="15" rx="2" />
+              <rect class="hand-base" x="24.5" y="9" width="3.8" height="13" rx="1.9" />
+              <rect class="hand-base" x="9" y="19" width="19" height="17" rx="7" />
+              <path class="hand-base" d="M11 20 C9 13, 15 11, 17 17 C18 20, 14 23, 11 20 Z" />
+              <path class="hand-base" d="M6.5 25 C6.5 19, 13 17, 15.5 21 C17 23.5, 13.5 27, 9 27 Z" />
+              <path class="hand-line" d="M12 36 v5 M25 36 v5" />
+            </svg>`,
+
+        H: `<svg viewBox="0 0 36 44" aria-hidden="true">
+              <rect class="hand-base" x="10.5" y="6" width="4.4" height="16" rx="2.2" />
+              <rect class="hand-base" x="18" y="6" width="4.4" height="16" rx="2.2" />
+              <rect class="hand-base" x="9" y="20" width="18" height="16" rx="7" />
+              <rect class="hand-base" x="14.5" y="13" width="3.8" height="11" rx="1.9" />
+              <rect class="hand-base" x="22.5" y="19" width="4" height="7.5" rx="2" />
+              <path class="hand-line" d="M26 7 Q32 10 29 16 M27 14 l2 2 l2.5 -2" />
+              <path class="hand-line" d="M12 36 v5 M24 36 v5" />
+            </svg>`,
+
+        I: `<svg viewBox="0 0 36 44" aria-hidden="true">
+              <rect class="hand-base" x="23.5" y="6" width="4.2" height="16" rx="2.1" />
+              <rect class="hand-base" x="9" y="19" width="19" height="17" rx="7" />
+              <rect class="hand-base" x="10.5" y="16" width="4.2" height="7" rx="2" />
+              <rect class="hand-base" x="14.8" y="16" width="4.2" height="7" rx="2" />
+              <rect class="hand-base" x="19.1" y="16" width="4.2" height="7" rx="2" />
+              <rect class="hand-base" x="8" y="24" width="13" height="4.8" rx="2.4" />
+              <path class="hand-line" d="M12 36 v5 M25 36 v5" />
+            </svg>`,
+
+        L: `<svg viewBox="0 0 36 44" aria-hidden="true">
+              <rect class="hand-base" x="14" y="5" width="4.6" height="17" rx="2.3" />
+              <rect class="hand-base" x="4" y="22.5" width="13" height="4.8" rx="2.4" />
+              <rect class="hand-base" x="12" y="19" width="16" height="17" rx="7" />
+              <rect class="hand-base" x="18.6" y="17.5" width="3.8" height="7" rx="1.9" />
+              <rect class="hand-base" x="22.4" y="18" width="3.8" height="7" rx="1.9" />
+              <rect class="hand-base" x="26.2" y="19" width="3.5" height="6.5" rx="1.7" />
+              <path class="hand-line" d="M14 36 v5 M25 36 v5" />
+            </svg>`,
+
+        M: `<svg viewBox="0 0 36 44" aria-hidden="true">
+              <path class="hand-line" d="M12 4 v5 M24 4 v5" />
+              <rect class="hand-base" x="9" y="9" width="18" height="14" rx="6" />
+              <rect class="hand-base" x="10.2" y="20" width="4.6" height="18" rx="2.3" />
+              <rect class="hand-base" x="15.7" y="20" width="4.6" height="19" rx="2.3" />
+              <rect class="hand-base" x="21.2" y="20" width="4.6" height="18" rx="2.3" />
+            </svg>`,
+
+        O: `<svg viewBox="0 0 36 44" aria-hidden="true">
+              <path class="hand-base" fill-rule="evenodd" d="M18 9 C10 9, 7 16, 7 23 C7 30, 11 36, 18 36 C25 36, 29 30, 29 23 C29 16, 26 9, 18 9 Z M18 15.5 C21.5 15.5, 23 19, 23 23 C23 27, 21.5 30, 18 30 C14.5 30, 13 27, 13 23 C13 19, 14.5 15.5, 18 15.5 Z" />
+              <path class="hand-line" d="M12 35 v6 M24 35 v6" />
+            </svg>`,
+
+        R: `<svg viewBox="0 0 36 44" aria-hidden="true">
+              <path class="hand-base" d="M18.5 5.5 L12.5 21 L16.5 22 L22.5 6.5 Z" />
+              <path class="hand-base" d="M12.5 6.5 L18.5 22 L22.5 21 L16.5 5.5 Z" />
+              <rect class="hand-base" x="9" y="19.5" width="18" height="16.5" rx="7" />
+              <rect class="hand-base" x="20.5" y="17.5" width="3.8" height="7" rx="1.9" />
+              <rect class="hand-base" x="24.2" y="18.5" width="3.6" height="6.5" rx="1.8" />
+              <rect class="hand-base" x="8.5" y="24" width="12.5" height="4.6" rx="2.3" />
+              <path class="hand-line" d="M12 36 v5 M24 36 v5" />
+            </svg>`,
+
+        U: `<svg viewBox="0 0 36 44" aria-hidden="true">
+              <rect class="hand-base" x="12.5" y="5" width="4.6" height="17" rx="2.3" />
+              <rect class="hand-base" x="17.3" y="5" width="4.6" height="17" rx="2.3" />
+              <rect class="hand-base" x="9" y="19.5" width="18" height="16.5" rx="7" />
+              <rect class="hand-base" x="21.8" y="18" width="3.6" height="6.5" rx="1.8" />
+              <rect class="hand-base" x="25.2" y="19" width="3.4" height="6" rx="1.7" />
+              <rect class="hand-base" x="8.5" y="24" width="13" height="4.6" rx="2.3" />
+              <path class="hand-line" d="M12 36 v5 M24 36 v5" />
+            </svg>`,
+
+        Z: `<svg viewBox="0 0 36 44" aria-hidden="true">
+              <rect class="hand-base" x="11.5" y="9" width="4.5" height="14" rx="2.2" />
+              <rect class="hand-base" x="8" y="20.5" width="16" height="15.5" rx="6.5" />
+              <rect class="hand-base" x="16" y="19" width="3.6" height="6.5" rx="1.8" />
+              <rect class="hand-base" x="19.5" y="19.5" width="3.6" height="6.5" rx="1.8" />
+              <rect class="hand-base" x="7" y="25" width="11" height="4.4" rx="2.2" />
+              <path class="hand-line" d="M21 6 h10 l-9 9 h10 M29.5 12.5 l2.5 2.5 l-2.5 2.5" />
+              <path class="hand-line" d="M11 36 v5 M21 36 v5" />
+            </svg>`
+      };
+
+      /* ----------------------------------------------------------------------
+         2. METADADOS DAS PEÇAS E ESTADO GLOBAL DO JOGO
+         ---------------------------------------------------------------------- */
+      const ITEMS_META = {
+        flor: {
+          name: 'Flor',
+          plural: 'flores',
+          spelling: 'F, L, O, R',
+          initial: 3,
+          desc: 'Pétalas rosas com miolo amarelo.',
+          hint: 'Arraste para a copa da árvore.',
+          done: 'Todas as flores já foram colocadas.',
+          placedArea: 'na copa'
+        },
+        folha: {
+          name: 'Folha',
+          plural: 'folhas',
+          spelling: 'F, O, L, H, A',
+          initial: 3,
+          desc: 'Folha verde com nervuras.',
+          hint: 'Arraste para a copa da árvore.',
+          done: 'Todas as folhas já foram colocadas.',
+          placedArea: 'na copa'
+        },
+        maca: {
+          name: 'Maçã',
+          plural: 'maçãs',
+          spelling: 'M, A, Ç, Ã',
+          initial: 3,
+          desc: 'Fruto vermelho com cabinho.',
+          hint: 'Arraste para a copa da árvore.',
+          done: 'Todas as maçãs já foram colocadas.',
+          placedArea: 'na copa'
+        },
+        caule: {
+          name: 'Caule',
+          plural: 'caules',
+          spelling: 'C, A, U, L, E',
+          initial: 1,
+          desc: 'Tronco marrom que sustenta a árvore.',
+          hint: 'Arraste para o centro da árvore.',
+          done: 'O caule já foi colocado.',
+          placedArea: 'no centro da árvore'
+        },
+        raiz: {
+          name: 'Raiz',
+          plural: 'raízes',
+          spelling: 'R, A, I, Z',
+          initial: 1,
+          desc: 'Base subterrânea que fixa a árvore no solo.',
+          hint: 'Arraste para a base da árvore.',
+          done: 'A raiz já foi colocada.',
+          placedArea: 'na base da árvore'
+        }
+      };
+
+      const TOTAL_SLOTS = 11;
+      const MAGNET_RADIUS = 85;
+
+      const state = {
+        counts: { flor: 3, folha: 3, maca: 3, caule: 1, raiz: 1 },
+        score: 0,
+        voiceOn: true,
+        soundOn: true,
+        selectedType: null,
+        victoryShown: false
+      };
+
+      /* ----------------------------------------------------------------------
+         3. REFERÊNCIAS DO DOM E RENDERIZAÇÃO DA DATILOLOGIA EM LIBRAS
+         ---------------------------------------------------------------------- */
+      const progressBadge = document.getElementById('progress-badge');
+      const voiceCaption = document.getElementById('voice-caption');
+      const srAnnouncer = document.getElementById('sr-announcer');
+      const ttsPlayer = document.getElementById('tts-player');
+      const btnVoice = document.getElementById('btn-voice');
+      const btnSound = document.getElementById('btn-sound');
+      const btnContrast = document.getElementById('btn-contrast');
+      const btnReset = document.getElementById('btn-reset');
+      const dragGhost = document.getElementById('drag-ghost');
+      const confettiCanvas = document.getElementById('confetti-canvas');
+      const victoryModal = document.getElementById('victory-modal');
+      const btnVictoryReset = document.getElementById('btn-victory-reset');
+
+      const pieceCards = Array.from(document.querySelectorAll('.piece-card'));
+      const treeSlots = Array.from(document.querySelectorAll('.tree-slot'));
+
+      function renderAllLibrasStrips() {
+        document.querySelectorAll('.libras-strip').forEach((strip) => {
+          const word = (strip.dataset.word || '').toUpperCase();
+          strip.innerHTML = Array.from(word)
+            .map((char) => {
+              const svg = LIBRAS_SIGNS[char] || '';
+              return `<div class="libras-item">${svg}<span class="libras-char">${char}</span></div>`;
+            })
+            .join('');
+        });
+      }
+
+      /* ----------------------------------------------------------------------
+         4. SINTETIZADOR DE SONS (WEB AUDIO API) E ÁUDIO DE DESCRIÇÃO EM 3 CAMADAS
+         ---------------------------------------------------------------------- */
+      let audioCtx = null;
+
+      function getAudioContext() {
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+          return audioCtx;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function unlockAudio() {
+        getAudioContext();
+        try {
+          if ('speechSynthesis' in window && window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
+        } catch (err) {}
+      }
+
+      function playTone(freq, duration, wave, gainVal, delaySec, bypassSoundToggle) {
+        if (!state.soundOn && !bypassSoundToggle) return;
+        const ctx = getAudioContext();
+        if (!ctx) return;
+
+        try {
+          const now = ctx.currentTime + (delaySec || 0);
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = wave || 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(gainVal || 0.2, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (err) {}
+      }
+
+      function playClickTone() {
+        playTone(620, 0.055, 'triangle', 0.14, 0, false);
+      }
+
+      function playSuccessSound() {
+        playTone(523.25, 0.12, 'triangle', 0.22, 0, false);
+        playTone(659.25, 0.12, 'triangle', 0.22, 0.07, false);
+        playTone(783.99, 0.2, 'triangle', 0.24, 0.14, false);
+        // Estalo alegre de confete
+        playTone(1320, 0.07, 'sine', 0.14, 0.18, false);
+        playTone(1680, 0.08, 'sine', 0.12, 0.22, false);
+      }
+
+      function playErrorSound() {
+        playTone(230, 0.15, 'sine', 0.18, 0, false);
+        playTone(185, 0.2, 'sine', 0.18, 0.11, false);
+      }
+
+      function playVictoryFanfare() {
+        const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+        notes.forEach((n, idx) => {
+          playTone(n, idx === notes.length - 1 ? 0.38 : 0.13, 'triangle', 0.24, idx * 0.11, false);
+        });
+      }
+
+      // Camada 3: Assinatura musical distinta por item caso TTS esteja bloqueado/offline
+      function playItemSignature(type) {
+        switch (type) {
+          case 'flor':
+            playTone(784.0, 0.1, 'sine', 0.16, 0, true);
+            playTone(987.77, 0.1, 'sine', 0.16, 0.07, true);
+            playTone(1174.66, 0.16, 'sine', 0.18, 0.14, true);
+            break;
+          case 'folha':
+            playTone(440.0, 0.12, 'triangle', 0.16, 0, true);
+            playTone(554.37, 0.18, 'triangle', 0.16, 0.08, true);
+            break;
+          case 'maca':
+            playTone(880.0, 0.1, 'sine', 0.18, 0, true);
+            playTone(1046.5, 0.16, 'sine', 0.18, 0.08, true);
+            break;
+          case 'caule':
+            playTone(293.66, 0.13, 'triangle', 0.18, 0, true);
+            playTone(369.99, 0.18, 'triangle', 0.18, 0.09, true);
+            break;
+          case 'raiz':
+            playTone(196.0, 0.14, 'triangle', 0.2, 0, true);
+            playTone(246.94, 0.2, 'triangle', 0.2, 0.1, true);
+            break;
+          default:
+            playTone(523.25, 0.1, 'sine', 0.14, 0, true);
+            break;
+        }
+      }
+
+      let speechSeq = 0;
+      let speechWatchdog = null;
+      let cachedPtVoice = null;
+
+      function getBrazilianVoice() {
+        try {
+          if (!('speechSynthesis' in window)) return null;
+          const voices = window.speechSynthesis.getVoices() || [];
+          cachedPtVoice =
+            voices.find((v) => v.lang && v.lang.toLowerCase().replace('_', '-') === 'pt-br') ||
+            voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('pt')) ||
+            null;
+          return cachedPtVoice;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      try {
+        if ('speechSynthesis' in window) {
+          getBrazilianVoice();
+          window.speechSynthesis.onvoiceschanged = getBrazilianVoice;
+        }
+      } catch (err) {}
+
+      function stopSpeech() {
+        if (speechWatchdog) {
+          clearTimeout(speechWatchdog);
+          speechWatchdog = null;
+        }
+        try {
+          if ('speechSynthesis' in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+            window.speechSynthesis.cancel();
+          }
+        } catch (err) {}
+        if (ttsPlayer) {
+          try {
+            ttsPlayer.onerror = null;
+            ttsPlayer.pause();
+          } catch (err) {}
+        }
+      }
+
+      // Camada 2: Fallback HTML5 Audio TTS para WebView Android
+      function playHtml5Tts(text, itemType, seqId) {
+        if (seqId !== speechSeq || !state.voiceOn) return;
+        if (!ttsPlayer) {
+          playItemSignature(itemType);
+          return;
+        }
+
+        const encoded = encodeURIComponent(text.slice(0, 200));
+        const url1 = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=pt-BR&q=${encoded}`;
+        const url2 = `https://api.streamelements.com/kappa/v2/speech?voice=Camila&text=${encoded}`;
+
+        const fallbackToUrl2 = () => {
+          if (seqId !== speechSeq || !state.voiceOn) return;
+          ttsPlayer.onerror = () => {
+            if (seqId === speechSeq) playItemSignature(itemType);
+          };
+          ttsPlayer.src = url2;
+          const p2 = ttsPlayer.play();
+          if (p2 && typeof p2.catch === 'function') {
+            p2.catch(() => {
+              if (seqId === speechSeq) playItemSignature(itemType);
+            });
+          }
+        };
+
+        try {
+          ttsPlayer.onerror = fallbackToUrl2;
+          ttsPlayer.src = url1;
+          const p1 = ttsPlayer.play();
+          if (p1 && typeof p1.catch === 'function') {
+            p1.catch(fallbackToUrl2);
+          }
+        } catch (err) {
+          fallbackToUrl2();
+        }
+      }
+
+      // Camada 1 + Legenda ao vivo + Leitor de Tela
+      function speakDescription(text, itemType) {
+        if (!text) return;
+
+        if (voiceCaption) voiceCaption.textContent = text;
+        if (srAnnouncer) {
+          srAnnouncer.textContent = '';
+          requestAnimationFrame(() => {
+            srAnnouncer.textContent = text;
+          });
+        }
+
+        if (!state.voiceOn) return;
+
+        speechSeq += 1;
+        const currentSeq = speechSeq;
+        stopSpeech();
+
+        const canSpeak =
+          typeof window !== 'undefined' &&
+          'speechSynthesis' in window &&
+          typeof window.SpeechSynthesisUtterance === 'function';
+
+        if (!canSpeak) {
+          playHtml5Tts(text, itemType, currentSeq);
+          return;
+        }
+
+        try {
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'pt-BR';
+          utter.rate = 1.02;
+          utter.pitch = 1.0;
+
+          const brVoice = getBrazilianVoice();
+          if (brVoice) utter.voice = brVoice;
+
+          let hasStarted = false;
+          window.__currentUtterance = utter;
+
+          utter.onstart = () => {
+            hasStarted = true;
+            if (speechWatchdog) {
+              clearTimeout(speechWatchdog);
+              speechWatchdog = null;
+            }
+          };
+
+          utter.onerror = () => {
+            if (!hasStarted && currentSeq === speechSeq) {
+              if (speechWatchdog) {
+                clearTimeout(speechWatchdog);
+                speechWatchdog = null;
+              }
+              playHtml5Tts(text, itemType, currentSeq);
+            }
+          };
+
+          window.speechSynthesis.resume();
+          window.speechSynthesis.speak(utter);
+
+          speechWatchdog = setTimeout(() => {
+            if (!hasStarted && currentSeq === speechSeq) {
+              try {
+                window.speechSynthesis.cancel();
+              } catch (err) {}
+              playHtml5Tts(text, itemType, currentSeq);
+            }
+          }, 320);
+        } catch (err) {
+          playHtml5Tts(text, itemType, currentSeq);
+        }
+      }
+
+      function buildItemNarration(type) {
+        const meta = ITEMS_META[type];
+        const rem = state.counts[type];
+        const spellingText = `Datilologia em Libras: ${meta.spelling}.`;
+
+        if (rem <= 0) {
+          return `${meta.name}. ${spellingText} ${meta.done}`;
+        }
+        if (meta.initial === 1) {
+          return `${meta.name}. ${spellingText} ${meta.desc} ${meta.hint}`;
+        }
+        const remStr = rem === 1 ? 'Resta 1 unidade.' : `Restam ${rem} unidades.`;
+        return `${meta.name}. ${spellingText} ${meta.desc} ${remStr} ${meta.hint}`;
+      }
+
+      /* ----------------------------------------------------------------------
+         5. CONFETES EM CANVAS
+         ---------------------------------------------------------------------- */
+      let particles = [];
+      let confettiAnimId = null;
+
+      function resizeCanvas() {
+        try {
+          if (!confettiCanvas) return;
+          confettiCanvas.width = window.innerWidth;
+          confettiCanvas.height = window.innerHeight;
+        } catch (err) {}
+      }
+
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      function stepConfetti() {
+        try {
+          if (!confettiCanvas) return;
+          const ctx = confettiCanvas.getContext('2d');
+          if (!ctx) return;
+
+          ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+          for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.25;
+            p.vx *= 0.99;
+            p.angle += p.spin;
+            p.life -= 1;
+
+            if (p.life <= 0 || p.y > confettiCanvas.height + 24) {
+              particles.splice(i, 1);
+              continue;
+            }
+
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.angle);
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = Math.min(1, p.life / 24);
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+            ctx.restore();
+          }
+
+          if (particles.length > 0) {
+            confettiAnimId = requestAnimationFrame(stepConfetti);
+          } else {
+            confettiAnimId = null;
+          }
+        } catch (err) {
+          confettiAnimId = null;
+        }
+      }
+
+      function burstConfetti(x, y, count) {
+        const palette = ['#f43f5e', '#facc15', '#22c55e', '#3b82f6', '#a855f7', '#fb923c'];
+        const total = count || 36;
+        for (let i = 0; i < total; i++) {
+          const theta = Math.random() * Math.PI * 2;
+          const speed = 2.4 + Math.random() * 6.2;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(theta) * speed,
+            vy: Math.sin(theta) * speed - 3.4,
+            size: 6 + Math.random() * 6,
+            color: palette[i % palette.length],
+            angle: Math.random() * Math.PI * 2,
+            spin: (Math.random() - 0.5) * 0.24,
+            life: 52 + Math.floor(Math.random() * 34)
+          });
+        }
+        if (!confettiAnimId) {
+          confettiAnimId = requestAnimationFrame(stepConfetti);
+        }
+      }
+
+      function clearConfetti() {
+        particles = [];
+        try {
+          if (confettiAnimId) {
+            cancelAnimationFrame(confettiAnimId);
+            confettiAnimId = null;
+          }
+          if (confettiCanvas) {
+            const ctx = confettiCanvas.getContext('2d');
+            if (ctx) ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+          }
+        } catch (err) {}
+      }
+
+      /* ----------------------------------------------------------------------
+         6. LÓGICA DO TABULEIRO, SELEÇÃO E ENCAIXE NA ÁRVORE
+         ---------------------------------------------------------------------- */
+      function refreshCardUI(type, popAnimation) {
+        const card = pieceCards.find((c) => c.dataset.type === type);
+        if (!card) return;
+
+        const meta = ITEMS_META[type];
+        const rem = state.counts[type];
+        const badge = document.getElementById(`badge-${type}`);
+
+        if (badge) {
+          if (rem <= 0) {
+            badge.textContent = '✓';
+            badge.classList.add('done');
+          } else {
+            badge.textContent = `×${rem}`;
+            badge.classList.remove('done');
+          }
+
+          if (popAnimation) {
+            badge.classList.remove('badge-pop');
+            void badge.offsetWidth;
+            badge.classList.add('badge-pop');
+          }
+        }
+
+        if (rem <= 0) {
+          card.classList.add('is-completed');
+          card.classList.remove('selected');
+          card.setAttribute('aria-disabled', 'true');
+        } else {
+          card.classList.remove('is-completed');
+          card.removeAttribute('aria-disabled');
+        }
+
+        const remAria = rem <= 0 ? 'concluído' : rem === 1 ? '1 restante' : `${rem} restantes`;
+        card.setAttribute('aria-label', `${meta.name} — Datilologia em Libras: ${meta.spelling} — ${remAria}`);
+      }
+
+      function updateCompatibleHighlights(type) {
+        treeSlots.forEach((slot) => {
+          const match = Boolean(type && !slot.classList.contains('is-filled') && slot.dataset.type === type);
+          slot.classList.toggle('compatible-glow', match);
+        });
+      }
+
+      function deselectAllPieces() {
+        state.selectedType = null;
+        pieceCards.forEach((c) => c.classList.remove('selected'));
+        updateCompatibleHighlights(null);
+      }
+
+      function selectPieceCard(type, shouldNarrate) {
+        if (!type) return;
+        if (state.counts[type] <= 0) {
+          if (shouldNarrate) speakDescription(buildItemNarration(type), type);
+          return;
+        }
+
+        deselectAllPieces();
+        state.selectedType = type;
+
+        const card = pieceCards.find((c) => c.dataset.type === type);
+        if (card) card.classList.add('selected');
+        updateCompatibleHighlights(type);
+
+        if (shouldNarrate) {
+          speakDescription(buildItemNarration(type), type);
+        }
+      }
+
+      function attemptPlacePiece(type, slot) {
+        if (!type || !slot) return;
+        if (state.counts[type] <= 0) {
+          deselectAllPieces();
+          return;
+        }
+
+        const expectedType = slot.dataset.type;
+        const meta = ITEMS_META[type];
+        const expectedMeta = ITEMS_META[expectedType];
+        const areaDesc = slot.dataset.area || '';
+
+        if (slot.classList.contains('is-filled')) {
+          playErrorSound();
+          speakDescription(`${expectedMeta.name} já encaixada aqui. Escolha outro espaço vazio.`, expectedType);
+          return;
+        }
+
+        if (type === expectedType) {
+          slot.classList.add('is-filled');
+          slot.setAttribute('aria-label', `${meta.name} encaixada ${areaDesc}`);
+
+          state.counts[type] = Math.max(0, state.counts[type] - 1);
+          state.score += 1;
+          if (progressBadge) progressBadge.textContent = `${state.score} / ${TOTAL_SLOTS}`;
+
+          refreshCardUI(type, true);
+          deselectAllPieces();
+          playSuccessSound();
+
+          const rect = slot.getBoundingClientRect();
+          burstConfetti(rect.left + rect.width / 2, rect.top + rect.height / 2, 38);
+
+          const rem = state.counts[type];
+          if (state.score >= TOTAL_SLOTS && !state.victoryShown) {
+            state.victoryShown = true;
+            speakDescription(
+              'Parabéns! Você montou toda a árvore com 3 flores, 3 folhas, 3 maçãs, o caule e a raiz!',
+              type
+            );
+            setTimeout(() => {
+              playVictoryFanfare();
+              const w = window.innerWidth || 360;
+              const h = window.innerHeight || 640;
+              burstConfetti(w * 0.25, h * 0.35, 52);
+              burstConfetti(w * 0.5, h * 0.25, 62);
+              burstConfetti(w * 0.75, h * 0.35, 52);
+              if (victoryModal) victoryModal.classList.add('open');
+              if (btnVictoryReset) btnVictoryReset.focus();
+            }, 400);
+          } else {
+            let msg = `Muito bem! ${meta.name} encaixada ${meta.placedArea}.`;
+            if (meta.initial > 1) {
+              if (rem === 1) msg += ` Resta 1 ${meta.name.toLowerCase()}.`;
+              else if (rem > 1) msg += ` Restam ${rem} ${meta.plural}.`;
+              else msg += ` Todas as ${meta.plural} foram colocadas.`;
+            } else {
+              const left = TOTAL_SLOTS - state.score;
+              msg += left === 1 ? ' Falta apenas 1 peça.' : ` Faltam ${left} peças.`;
+            }
+            speakDescription(msg, type);
+          }
+        } else {
+          playErrorSound();
+          slot.classList.remove('slot-wrong');
+          void slot.offsetWidth;
+          slot.classList.add('slot-wrong');
+          speakDescription(
+            `Esse espaço é de ${expectedMeta.name}, não de ${meta.name}. Tente novamente.`,
+            expectedType
+          );
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         7. DETECÇÃO DE ALVO POR PROXIMIDADE (85px) + PONTEIRO DIRETO
+         ---------------------------------------------------------------------- */
+      function resolveDropSlot(clientX, clientY, pieceType) {
+        const hitEl = document.elementFromPoint(clientX, clientY);
+        if (hitEl) {
+          const directSlot = hitEl.closest('.tree-slot');
+          if (directSlot && !directSlot.classList.contains('is-filled')) {
+            return directSlot;
+          }
+        }
+
+        let bestCompatible = null;
+        let minCompatibleDist = MAGNET_RADIUS;
+
+        treeSlots.forEach((slot) => {
+          if (slot.classList.contains('is-filled')) return;
+          if (slot.dataset.type !== pieceType) return;
+          const r = slot.getBoundingClientRect();
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          const d = Math.hypot(clientX - cx, clientY - cy);
+          if (d <= minCompatibleDist) {
+            minCompatibleDist = d;
+            bestCompatible = slot;
+          }
+        });
+
+        if (bestCompatible) return bestCompatible;
+
+        let bestOther = null;
+        let minOtherDist = 55;
+        treeSlots.forEach((slot) => {
+          if (slot.classList.contains('is-filled')) return;
+          const r = slot.getBoundingClientRect();
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          const d = Math.hypot(clientX - cx, clientY - cy);
+          if (d <= minOtherDist) {
+            minOtherDist = d;
+            bestOther = slot;
+          }
+        });
+
+        return bestOther;
+      }
+
+      /* ----------------------------------------------------------------------
+         8. BOTÕES DO CABEÇALHO E REINICIALIZAÇÃO
+         ---------------------------------------------------------------------- */
+      if (btnVoice) {
+        btnVoice.addEventListener('click', () => {
+          unlockAudio();
+          playClickTone();
+          state.voiceOn = !state.voiceOn;
+          btnVoice.setAttribute('aria-pressed', String(state.voiceOn));
+          btnVoice.classList.toggle('btn-on', state.voiceOn);
+          if (state.voiceOn) {
+            speakDescription('Narração por voz ativada.', null);
+          } else {
+            stopSpeech();
+            speakDescription('Narração por voz desativada.', null);
+          }
+        });
+      }
+
+      if (btnSound) {
+        btnSound.addEventListener('click', () => {
+          unlockAudio();
+          state.soundOn = !state.soundOn;
+          btnSound.setAttribute('aria-pressed', String(state.soundOn));
+          btnSound.classList.toggle('btn-on', state.soundOn);
+          if (state.soundOn) {
+            playClickTone();
+            speakDescription('Efeitos sonoros ativados.', null);
+          } else {
+            speakDescription('Efeitos sonoros desativados.', null);
+          }
+        });
+      }
+
+      if (btnContrast) {
+        btnContrast.addEventListener('click', () => {
+          unlockAudio();
+          playClickTone();
+          const active = document.body.classList.toggle('high-contrast');
+          btnContrast.setAttribute('aria-pressed', String(active));
+          btnContrast.classList.toggle('btn-on', active);
+          speakDescription(active ? 'Modo de alto contraste ativado.' : 'Modo de alto contraste desativado.', null);
+        });
+      }
+
+      function resetGame() {
+        unlockAudio();
+        playClickTone();
+
+        state.counts = { flor: 3, folha: 3, maca: 3, caule: 1, raiz: 1 };
+        state.score = 0;
+        state.victoryShown = false;
+        if (progressBadge) progressBadge.textContent = `0 / ${TOTAL_SLOTS}`;
+
+        deselectAllPieces();
+        clearConfetti();
+        if (dragGhost) dragGhost.style.display = 'none';
+        if (victoryModal) victoryModal.classList.remove('open');
+
+        pieceCards.forEach((card) => {
+          card.classList.remove('is-completed', 'selected', 'dragging');
+          refreshCardUI(card.dataset.type, false);
+        });
+
+        treeSlots.forEach((slot) => {
+          slot.classList.remove('is-filled', 'compatible-glow', 'hover-target', 'slot-wrong');
+          const type = slot.dataset.type;
+          const area = slot.dataset.area || '';
+          slot.setAttribute('aria-label', `Espaço vazio para ${ITEMS_META[type].name} ${area}`);
+        });
+
+        speakDescription('Jogo reiniciado. Toque ou arraste uma peça para montar a árvore.', null);
+      }
+
+      if (btnReset) btnReset.addEventListener('click', resetGame);
+      if (btnVictoryReset) btnVictoryReset.addEventListener('click', resetGame);
+
+      /* ----------------------------------------------------------------------
+         9. ARRASTA E SOLTA VIA POINTER EVENTS + DOIS TOQUES + TECLADO
+         ---------------------------------------------------------------------- */
+      let draggingCard = null;
+      let draggingType = null;
+      let downX = 0;
+      let downY = 0;
+      let isDraggingMove = false;
+      let hoveredSlot = null;
+
+      pieceCards.forEach((card) => {
+        const type = card.dataset.type;
+
+        card.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+          unlockAudio();
+          playClickTone();
+
+          if (card.classList.contains('is-completed') || state.counts[type] <= 0) {
+            speakDescription(buildItemNarration(type), type);
+            return;
+          }
+
+          draggingCard = card;
+          draggingType = type;
+          downX = e.clientX;
+          downY = e.clientY;
+          isDraggingMove = false;
+
+          selectPieceCard(type, true);
+          card.classList.add('dragging');
+
+          if (dragGhost) {
+            const iconBox = card.querySelector('.piece-icon');
+            dragGhost.innerHTML = iconBox ? iconBox.innerHTML : '';
+            dragGhost.style.left = `${e.clientX}px`;
+            dragGhost.style.top = `${e.clientY}px`;
+          }
+        });
+
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            unlockAudio();
+            playClickTone();
+
+            if (card.classList.contains('is-completed') || state.counts[type] <= 0) {
+              speakDescription(buildItemNarration(type), type);
+              return;
+            }
+
+            if (state.selectedType === type) {
+              deselectAllPieces();
+              speakDescription(`Seleção de ${ITEMS_META[type].name} cancelada.`, type);
+            } else {
+              selectPieceCard(type, true);
+            }
+          } else if (e.key === 'Escape' && state.selectedType) {
+            deselectAllPieces();
+            speakDescription('Seleção cancelada.', null);
+          }
+        });
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!draggingCard || !draggingType) return;
+
+        const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+        if (dist > 6) {
+          isDraggingMove = true;
+          if (dragGhost) dragGhost.style.display = 'block';
+        }
+
+        if (!isDraggingMove) return;
+
+        if (dragGhost) {
+          dragGhost.style.left = `${e.clientX}px`;
+          dragGhost.style.top = `${e.clientY}px`;
+        }
+
+        const candidate = resolveDropSlot(e.clientX, e.clientY, draggingType);
+        if (hoveredSlot && hoveredSlot !== candidate) {
+          hoveredSlot.classList.remove('hover-target');
+        }
+        if (candidate) {
+          candidate.classList.add('hover-target');
+        }
+        hoveredSlot = candidate;
+      });
+
+      function endGlobalDrag(e, cancelled) {
+        if (!draggingCard || !draggingType) return;
+
+        draggingCard.classList.remove('dragging');
+        if (dragGhost) dragGhost.style.display = 'none';
+        if (hoveredSlot) hoveredSlot.classList.remove('hover-target');
+
+        if (!cancelled && isDraggingMove && e) {
+          const dropTarget = hoveredSlot || resolveDropSlot(e.clientX, e.clientY, draggingType);
+          if (dropTarget) {
+            attemptPlacePiece(draggingType, dropTarget);
+          }
+        }
+
+        draggingCard = null;
+        draggingType = null;
+        hoveredSlot = null;
+        isDraggingMove = false;
+      }
+
+      window.addEventListener('pointerup', (e) => endGlobalDrag(e, false));
+      window.addEventListener('pointercancel', () => endGlobalDrag(null, true));
+
+      treeSlots.forEach((slot) => {
+        const slotType = slot.dataset.type;
+        const areaDesc = slot.dataset.area || '';
+
+        const triggerSlot = () => {
+          unlockAudio();
+          if (state.selectedType) {
+            attemptPlacePiece(state.selectedType, slot);
+          } else if (slot.classList.contains('is-filled')) {
+            playClickTone();
+            speakDescription(`${ITEMS_META[slotType].name} já encaixada aqui.`, slotType);
+          } else {
+            playClickTone();
+            speakDescription(
+              `Espaço vazio para ${ITEMS_META[slotType].name} ${areaDesc}. Toque em ${ITEMS_META[slotType].name} à esquerda para encaixar.`,
+              slotType
+            );
+          }
+        };
+
+        slot.addEventListener('click', triggerSlot);
+        slot.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            triggerSlot();
+          }
+        });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && state.selectedType) {
+          deselectAllPieces();
+          speakDescription('Seleção cancelada.', null);
+        }
+      });
+
+      /* ----------------------------------------------------------------------
+         10. INICIALIZAÇÃO IMEDIATA
+         ---------------------------------------------------------------------- */
+      renderAllLibrasStrips();
+      pieceCards.forEach((card) => refreshCardUI(card.dataset.type, false));
+    });
+  </script>
+</body>
+</html>
